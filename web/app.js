@@ -745,8 +745,8 @@ function renderHome() {
 }
 
 // ---------------------------------------------------------------- learning
-// The server owns the session: Leitner level / reinsertion gaps come from the
-// probed official LearnStrategy, while review uses the three official grades.
+// The server owns the session: official Leitner level buckets come from the
+// probed LearnStrategy, while review uses the three official grades.
 async function startSession(mode, chapterId = null) {
   if (state.loading) return;
   state.loading = true;
@@ -971,10 +971,10 @@ function renderLearn() {
     if (answered && resp) {
       if (resp.correct) {
         hint = resp.finished_word
-          ? '回答正确，已到最高层：本词完成新词学习，明天进入复习。'
-          : `回答正确，进入第 ${resp.level} 层；按官方间隔 ${resp.gap} 后还会再见到它。`;
+          ? '回答正确，已到第三层：本词完成新词学习，明天进入复习。'
+          : `回答正确，进入第 ${resp.level} 层；由官方层队列安排在稍后再次出现。`;
       } else {
-        hint = '这次没想起来，已回到第 0 层，稍后会按官方间隔再次出现。';
+        hint = '这次没想起来，已回到第 1 层；按官方队列稍后再次出现。';
       }
     }
     body = `<p class="learn-hint">${hint}</p>
@@ -1003,7 +1003,7 @@ function renderLearn() {
       </div>
       ${body}
       <div class="learn-footer">${footer}</div>
-      <div class="learn-progress-note"><span>${isReview ? (learn.early ? '巩固复习（提前）' : '到期复习') : '新词学习' + (learn.chapter_name ? ' · ' + esc(learn.chapter_name) : '') + ' · Leitner 间隔 3 / 3 / 4'}</span><span>${isReview ? (isChoiceReview ? '官方测试模式 ' + reviewMode : (reviewMode === 0 ? '官方三级评级' : '官方测试阶段')) : '键盘 1–4 选择 · Enter 确认'}</span></div>
+      <div class="learn-progress-note"><span>${isReview ? (learn.early ? '巩固复习（提前）' : '到期复习') : '新词学习' + (learn.chapter_name ? ' · ' + esc(learn.chapter_name) : '') + ' · 官方分层队列 3 / 3 / 4'}</span><span>${isReview ? (isChoiceReview ? '官方测试模式 ' + reviewMode : (reviewMode === 0 ? '官方三级评级' : '官方测试阶段')) : '键盘 1–4 选择 · Enter 确认'}</span></div>
     </div>`;
   if (prefsNow.auto_speak && !answered && learn.spokenFor !== w.id) {
     learn.spokenFor = w.id;
@@ -1578,7 +1578,7 @@ function renderSettings() {
         <div class="engine-facts">
           <div><span>新词组</span><b>${p.learn_group_size} 词</b></div>
           <div><span>复习组</span><b>${p.review_group_size} 词</b></div>
-          <div><span>Leitner 层间隔</span><b>3 / 3 / 4</b></div>
+          <div><span>Leitner 层队列</span><b>3 / 3 / 4</b></div>
           <div><span>maxLevel</span><b>3</b></div>
           <div><span>评级</span><b>认识 · 模糊 · 不认识</b></div>
           <div><span>默认复习模型</span><b>SuperMemory · EN→CH</b></div>
@@ -1663,7 +1663,7 @@ function openAbout() {
     <div class="stack about-stack">
       <div class="card info-card"><strong>请求签名</strong><div class="muted about-copy">参数（去掉 sign）按 key 排序，拼成 <code>k=v&amp;...</code>；AES-256-CBC/PKCS7 加密后 Base64，再取 MD5 小写。</div></div>
       <div class="card info-card"><strong>响应加密</strong><div class="muted about-copy">key = 会话 secret 的 32 字节 UTF-8；IV = <code>IscoolInitVector</code>；响应 <code>data_body</code> Base64 解码后 AES-CBC 解密。</div></div>
-      <div class="card info-card"><strong>接口覆盖</strong><div class="muted about-copy">从 APK 字符串池恢复 144 条服务路径：20 条线上互通、2 条短信接口实测到官方业务校验（30002/30164）。学习引擎参数由官方 LearnUtils JNI 探针读取：学习组 20 词、复习组 10 词、Leitner 间隔 3/3/4、maxLevel 3。</div></div>
+      <div class="card info-card"><strong>接口覆盖</strong><div class="muted about-copy">从 APK 字符串池恢复 144 条服务路径：20 条线上互通、2 条短信接口实测到官方业务校验（30002/30164）。学习引擎参数由官方 LearnUtils JNI 探针读取：学习组 20 词、复习组 10 词、Leitner 层队列 3/3/4、maxLevel 3。</div></div>
       <div class="card info-card"><strong>词包与数据</strong><div class="muted about-copy">官方词书目录超过 1,000 本：HZBCET4 已内置完整内容，其他词书首次选择时下载官方 ZIP、解密并缓存（需要本机 sqlcipher）。全局词典/近义/词根与 111,569 词官方 difficulty 已内置；HZBCET4 另含全量 ZPK 例句/搭配；单词与例句优先播放官方 CDN 音频，异常时回退浏览器语音合成。</div></div>
       <div class="card info-card"><strong>复现材料</strong><div class="muted about-copy">协议、接口目录、逆向记录与测试位于项目的 <code>docs/</code> 和 <code>tests/</code> 目录。</div></div>
     </div>

@@ -22,7 +22,8 @@ DATA_DIR = ROOT / "data"
 #   getReviewDateStrategy() = 0 (all words reviewed next day)
 LEARN_GROUP_SIZES = (10, 15, 20, 40, 100)
 REVIEW_GROUP_SIZES = (5, 10, 15, 20)
-OFFICIAL_LEVEL_GAPS = (3, 3, 4)          # level1_size, level2_size, level3_size
+OFFICIAL_LEVEL_SIZES = (3, 3, 4)        # level1_size, level2_size, level3_size
+OFFICIAL_LEVEL_GAPS = OFFICIAL_LEVEL_SIZES  # backwards-compatible name
 OFFICIAL_MAX_LEVEL = 3                  # maxLevel; correct at the last level finishes the word
 DEFAULT_LEARN_GROUP_SIZE = 20
 DEFAULT_REVIEW_GROUP_SIZE = 10
@@ -199,24 +200,77 @@ def _official_d_interval(new_ef: float) -> int:
 
 
 def official_learn_step(old_level: int, rating: str) -> Dict[str, Any]:
-    """One truly-new-word answer step using the probed Leitner parameters.
+    """Official new-word transition for one answer.
 
-    Correct answers advance 0->1->2->3 using the official 3/3/4 entry gaps and
-    finish after the level-3 recall; incorrect answers requeue from level 0
-    (dim is kept for API compatibility with the same first-level gap).
+    The official card starts at level 1.  ``iReallyKnow`` promotes 1->2->3 and
+    a correct answer at level 3 finishes the word.  ``iDontKnow`` returns the
+    word to *level 1* (not level 0) on every layer.  The level queues, not a
+    fixed gap, decide when it appears again (see official_learn_next).
     """
     if rating not in ("know", "dim", "unknown"):
         raise ValueError("official learn rating must be know/dim/unknown")
-    level = max(0, int(old_level or 0))
+    level = max(1, int(old_level or 1))
     if rating == "know":
         if level >= OFFICIAL_MAX_LEVEL:
-            return {"finished": True, "new_level": level, "gap": None}
-        new_level = level + 1
-        gap = OFFICIAL_LEVEL_GAPS[new_level - 1]
+            return {"finished": True, "new_level": OFFICIAL_MAX_LEVEL}
+        return {"finished": False, "new_level": level + 1}
+    # iDontKnow (and the API-only dim fallback) returns to the first layer.
+    return {"finished": False, "new_level": 1}
+
+
+def official_learn_next(buckets: List[List[str]], levels: Dict[str, int]) -> Optional[str]:
+    """Pick the next truly-new-word card using the probed official queues.
+
+    ``buckets`` are listLevel0..listLevel3.  level1_size/level2_size/level3_size
+    are queue thresholds (3/3/4), not fixed reinsertion gaps:
+      - an overflowing level3 (>4) or level2 (>3) is drained first;
+      - level1 is the active first-exposure pool;
+      - level0 is promoted into level1 so that [current level-1 card] +
+        listLevel1 is kept at level1_size (3) while level0 has words.
+    On return the chosen word is no longer in a bucket and its level is set.
+    """
+    if len(buckets) != 4:
+        raise ValueError("learn buckets must be level0..level3")
+    l0, l1, l2, l3 = buckets
+    if len(l3) > OFFICIAL_LEVEL_SIZES[2]:
+        wid, source = l3.pop(0), 3
+    elif len(l2) > OFFICIAL_LEVEL_SIZES[1]:
+        wid, source = l2.pop(0), 2
+    elif l1:
+        wid, source = l1.pop(0), 1
+    elif l0:
+        while len(l1) < OFFICIAL_LEVEL_SIZES[0] and l0:
+            promoted = l0.pop(0)
+            l1.append(promoted)
+            levels[str(promoted)] = 1
+        wid, source = l1.pop(0), 1
+    elif l2:
+        wid, source = l2.pop(0), 2
+    elif l3:
+        wid, source = l3.pop(0), 3
     else:
-        new_level = max(0, level - 1) if rating == "dim" else 0
-        gap = OFFICIAL_LEVEL_GAPS[0]
-    return {"finished": False, "new_level": new_level, "gap": gap}
+        return None
+    levels[str(wid)] = source
+    active_first = len(l1) + (1 if source == 1 else 0)
+    while active_first < OFFICIAL_LEVEL_SIZES[0] and l0:
+        promoted = l0.pop(0)
+        l1.append(promoted)
+        levels[str(promoted)] = 1
+        active_first += 1
+    return str(wid)
+
+
+def official_learn_apply(buckets: List[List[str]], levels: Dict[str, int], wid: str, rating: str) -> Dict[str, Any]:
+    """Apply one official new-word answer and requeue into the correct bucket."""
+    wid = str(wid)
+    step = official_learn_step(int(levels.get(wid) or 1), rating)
+    if step["finished"]:
+        levels.pop(wid, None)
+    else:
+        new_level = int(step["new_level"])
+        levels[wid] = new_level
+        buckets[new_level].append(wid)
+    return step
 
 
 def official_speedup_duration(difficulty: Optional[float]) -> int:

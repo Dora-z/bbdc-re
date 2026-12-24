@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 
 from bbdc.store import (
+    official_learn_next, official_learn_apply,
     LocalStore, OFFICIAL_LEVEL_GAPS, PROCESS_STATE_LEARNING,
     PROCESS_STATE_REVIEWING, PROCESS_STATE_TO_REVIEW, WordPack,
     official_review_initial_state, official_review_step, official_review_schedule,
@@ -328,12 +329,52 @@ def test_official_review_state_machine_matches_all_bfs_edges():
     assert mismatches == []
 
 
-def test_official_learn_step_levels_and_gaps():
-    assert official_learn_step(0, "know") == {"finished": False, "new_level": 1, "gap": 3}
-    assert official_learn_step(1, "know") == {"finished": False, "new_level": 2, "gap": 3}
-    assert official_learn_step(2, "know") == {"finished": False, "new_level": 3, "gap": 4}
-    assert official_learn_step(3, "know") == {"finished": True, "new_level": 3, "gap": None}
-    # Wrong answers go back to level 0 and use level1 gap 3.
-    assert official_learn_step(2, "unknown") == {"finished": False, "new_level": 0, "gap": 3}
-    assert official_learn_step(2, "dim") == {"finished": False, "new_level": 1, "gap": 3}
-    assert official_learn_step(0, "dim") == {"finished": False, "new_level": 0, "gap": 3}
+def test_official_learn_bucket_engine_matches_probed_sequences():
+    # Transition semantics: initial level is 1; three correct exposures finish.
+    assert official_learn_step(1, "know") == {"finished": False, "new_level": 2}
+    assert official_learn_step(2, "know") == {"finished": False, "new_level": 3}
+    assert official_learn_step(3, "know") == {"finished": True, "new_level": 3}
+    # Every iDontKnow goes back to the first layer (not level 0).
+    assert official_learn_step(1, "unknown") == {"finished": False, "new_level": 1}
+    assert official_learn_step(2, "unknown") == {"finished": False, "new_level": 1}
+    assert official_learn_step(3, "unknown") == {"finished": False, "new_level": 1}
+
+    # Official 20-word all-know sequence from the runtime probe
+    # (work/evidence/leitner_probe_twenty.txt): 35 cards, including the
+    # 1->2->3 layer interleaving, matched exactly.
+    expected = [
+        "A1", "A2", "A3", "A4", "A1", "A5", "A2", "A6", "A3", "A7",
+        "A4", "A8", "A5", "A1", "A9", "A6", "A2", "A10", "A7", "A3",
+        "A11", "A8", "A4", "A12", "A9", "A5", "A13", "A10", "A6",
+        "A14", "A11", "A7", "A15", "A12", "A8",
+    ]
+    buckets = [[f"A{i}" for i in range(1, 21)], [], [], []]
+    levels = {f"A{i}": 0 for i in range(1, 21)}
+    seq = []
+    for _ in range(35):
+        wid = official_learn_next(buckets, levels)
+        seq.append(wid)
+        official_learn_apply(buckets, levels, wid, "know")
+    assert seq == expected
+
+    # 6-word all-wrong sequence: the first-layer batch loops A1,A2,A3 and
+    # does not promote new level0 words while the active batch is full.
+    buckets = [[f"A{i}" for i in range(1, 7)], [], [], []]
+    levels = {f"A{i}": 0 for i in range(1, 7)}
+    seq = []
+    for _ in range(8):
+        wid = official_learn_next(buckets, levels)
+        seq.append(wid)
+        official_learn_apply(buckets, levels, wid, "unknown")
+    assert seq == ["A1", "A2", "A3", "A1", "A2", "A3", "A1", "A2"]
+    assert buckets[0] == ["A4", "A5", "A6"]
+
+    # Wrong at level2/level3 demotes to listLevel1.
+    buckets = [["A1"], [], [], []]
+    levels = {"A1": 2}
+    official_learn_apply(buckets, levels, "A1", "unknown")
+    assert levels["A1"] == 1 and buckets[1] == ["A1"]
+    buckets = [["A1"], [], [], []]
+    levels = {"A1": 3}
+    official_learn_apply(buckets, levels, "A1", "unknown")
+    assert levels["A1"] == 1 and buckets[1] == ["A1"]

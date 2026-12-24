@@ -1,5 +1,5 @@
 /* BBDC Re service worker: offline app shell, network-first for navigation. */
-const CACHE = 'bbdc-re-v11';
+const CACHE = 'bbdc-re-v12';
 const ASSETS = [
   '/', '/index.html', '/styles.css', '/app.js', '/manifest.webmanifest',
   '/icons/icon-180.png', '/icons/icon-192.png', '/icons/icon-512.png'

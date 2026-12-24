@@ -18,7 +18,7 @@ from .store import (
     OFFICIAL_MAX_LEVEL, REVIEW_GROUP_SIZES, RATING_CODES, LocalStore, WordPack,
     OFFICIAL_REVIEW_FAIL_INSERT_POS, OFFICIAL_REVIEW_PASS_INSERT_POS,
     TEST_MODE_EN_TO_CH, TEST_MODE_MULTIPLE_CHOICE, TEST_MODE_CH_TO_EN, TEST_MODE_FINISH,
-    official_learn_step,
+    OFFICIAL_LEVEL_SIZES, official_learn_apply, official_learn_next,
     official_review_initial_state, official_review_step,
 )
 from .sync import sync_progress
@@ -281,6 +281,10 @@ def create_app() -> Flask:
         s = store.get_setting(_session_key(mode))
         if not isinstance(s, dict) or s.get("mode") != mode or not isinstance(s.get("queue"), list):
             return None
+        if mode == "learn":
+            buckets = s.get("buckets")
+            if not isinstance(buckets, list) or len(buckets) != 4:
+                return None
         return s
 
     def _save_engine(s: Dict[str, Any]) -> None:
@@ -326,7 +330,8 @@ def create_app() -> Flask:
             "test_mode": test_mode,
             "current_level": int((s.get("levels") or {}).get(w["id"], 0)) if w else 0,
             "max_level": OFFICIAL_MAX_LEVEL,
-            "level_gaps": list(OFFICIAL_LEVEL_GAPS),
+            "level_sizes": list(OFFICIAL_LEVEL_SIZES),
+            "level_gaps": list(OFFICIAL_LEVEL_SIZES),
             "state": state(),
         }
 
@@ -353,9 +358,17 @@ def create_app() -> Flask:
         new_ids = store.new_word_ids(all_ids)[:count]
         if not new_ids:
             return None
+        # Official Leitner queues: level0 = unlearned; level1 = active first
+        # exposure pool; level2/3 = later layers.  The first card is selected
+        # immediately by official_learn_next().
+        buckets = [[str(i) for i in new_ids], [], [], []]
+        levels = {str(i): 0 for i in new_ids}
+        first = official_learn_next(buckets, levels)
+        if not first:
+            return None
         return {
-            "mode": "learn", "queue": new_ids,
-            "levels": {str(i): 0 for i in new_ids},
+            "mode": "learn", "queue": [first], "buckets": buckets,
+            "levels": levels,
             "done": [], "had_error": [], "attempts": {},
             "total": len(new_ids), "started_at": time.time(),
             "chapter_id": cid, "chapter_name": chapter_name,
@@ -448,33 +461,31 @@ def create_app() -> Flask:
                     rating = "know" if correct else "unknown"
                 else:
                     correct = rating == "know"
-                old_level = int((s.get("levels") or {}).get(wid, 0))
-                queue = list(s["queue"][1:])
+                old_level = int((s.get("levels") or {}).get(wid, 1))
+                buckets = [list(x) for x in (s.get("buckets") or [[], [], [], []])]
                 levels = dict(s.get("levels") or {})
                 done = list(s.get("done") or [])
                 had_error = list(s.get("had_error") or [])
-                step = official_learn_step(old_level, rating)
+                # Official iReallyKnow: 1->2->3->finish; iDontKnow returns to
+                # level1 from every layer.  The bucket scheduler then decides
+                # when the word is shown again (levels 2/3 are far apart).
+                step = official_learn_apply(buckets, levels, wid, rating)
                 finished_word = bool(step["finished"])
                 new_level = int(step["new_level"])
-                gap = step["gap"]
-                if finished_word:
-                    levels.pop(wid, None)
-                else:
-                    queue.insert(min(int(gap), len(queue)), wid)
-                    levels[wid] = new_level
                 had_err = wid in had_error or rating != "know"
                 if had_err and wid not in had_error:
                     had_error.append(wid)
-                if finished_word:
-                    levels.pop(wid, None)
-                    if wid not in done:
-                        done.append(wid)
+                if finished_word and wid not in done:
+                    done.append(wid)
                 store.record_learning_attempt(
                     wid, rating, correct, now, new_level=new_level,
                     finished=finished_word, had_error=had_err,
                     review_date_strategy=p["review_date_strategy"],
                 )
-                s.update({"queue": queue, "levels": levels, "done": done, "had_error": had_error,
+                next_id = official_learn_next(buckets, levels)
+                queue = [next_id] if next_id else []
+                s.update({"queue": queue, "buckets": buckets, "levels": levels,
+                          "done": done, "had_error": had_error,
                           "total": int(s.get("total") or 0)})
                 finished = not queue
                 next_word = pack.get(str(queue[0])) if queue else None
@@ -486,7 +497,7 @@ def create_app() -> Flask:
                     "rating": rating,
                     "old_level": old_level,
                     "level": new_level,
-                    "gap": gap,
+                    "gap": None,
                     "finished_word": finished_word,
                     "next": word_payload(next_word, options=True) if next_word else None,
                     "finished": finished,
@@ -604,7 +615,11 @@ def create_app() -> Flask:
                 if m == "learn":
                     levels = dict(s.get("levels") or {})
                     levels.pop(wid, None)
-                    s["levels"] = levels
+                    buckets = [list(x) for x in (s.get("buckets") or [[], [], [], []])]
+                    buckets = [[x for x in b if str(x) != wid] for b in buckets]
+                    next_id = official_learn_next(buckets, levels)
+                    queue = [next_id] if next_id else []
+                    s.update({"buckets": buckets, "levels": levels, "queue": queue})
                 s.update({"queue": queue, "done": done})
                 affected = _engine_view(s)
                 if queue:

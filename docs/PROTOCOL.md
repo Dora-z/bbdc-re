@@ -295,7 +295,7 @@ app_id=600000001&channel=Baidu&device=...&pad=0&phone_number=...&sign=...&sms_co
 - `BBCoreEngine.RESULT_ANSWER_*`：UNDO=0、KNOW=1、UNKNOWN=2、DIM=3、DELETE=4、CANCEL_DELETE=5。
 - `SuperMemoryInMemoryImp` 常量：`HLR_DURATION=55`、`MAX_DURATION=90`、`REVIEW_FAIL_INSERT_POS=10`、`REVIEW_PASS_INSERT_POS=15`；`RATING_LEVEL_0..F` 共 7 级。
 
-当前网页客户端使用这份探测结果实现了 5 层 Leitner 队列、间隔 3/3/4、`maxLevel=3`、三级复习评级与次日复习；`efactor` 更新与复习天数阶梯是兼容实现，并非官方 VMP 方法体的完整反编译。
+当前网页客户端使用这份探测结果实现了 4 个活动层（level0..3）的 Leitner 队列、队列阈值 3/3/4、`maxLevel=3`、第 1 层起步与三级复习评级；队列选择优先级、层2/3 溢出优先、层1 补位和答错回第 1 层均按官方运行期探针实现（见 [OFFICIAL_LEARNING_ENGINE.md](OFFICIAL_LEARNING_ENGINE.md) §3）。`efactor` 更新与复习天数阶梯是兼容实现，并非官方 VMP 方法体的完整反编译。
 
 
 ## 4. 错误码与判错

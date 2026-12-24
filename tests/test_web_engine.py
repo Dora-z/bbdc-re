@@ -40,11 +40,12 @@ def test_learning_session_is_server_driven_and_resumable(web):
     assert first["id"] and len(first["options"]) == 4
     assert all("pos" in o for o in first["options"])
 
-    # One correct answer advances level 0->1 and reinserts with the probed
-    # official level1 gap (3, clipped to queue length).
+    # Official new words start in level1; two words produce the probed
+    # first-layer sequence A1,A2 and then the level2/level3 rounds.
+    assert start["current_level"] == 1
     code, out = _answer(c, "learn", first["id"], selected_id=first["id"])
     assert code == 200 and out["correct"] is True
-    assert out["level"] == 1 and out["gap"] == 3 and out["finished"] is False
+    assert out["level"] == 2 and out["gap"] is None and out["finished"] is False
     assert out["next"]["id"] != first["id"]
     assert out["state"]["stats"]["learned"] == 0  # still learning
 
@@ -53,10 +54,11 @@ def test_learning_session_is_server_driven_and_resumable(web):
     assert resumed["current"]["id"] == out["next"]["id"]
     assert resumed["total"] == 2 and resumed["done_count"] == 0
 
-    # With 2 words and gap=3 clipped, each word needs four corrects (level0..3).
+    # Official bucket flow for 2 words: each word is seen at level1, level2
+    # and level3 once (three correct exposures, not four).
     current = resumed["current"]
     results = []
-    for _ in range(7):
+    for _ in range(10):
         code, ans = _answer(c, "learn", current["id"], selected_id=current["id"])
         assert code == 200 and ans["correct"] is True
         results.append(ans)
@@ -64,6 +66,7 @@ def test_learning_session_is_server_driven_and_resumable(web):
             break
         current = ans["next"]
     assert results[-1]["finished"] is True
+    assert len(results) == 5  # first answer above + five resumed answers
     assert results[-1]["done_count"] == 2 and results[-1]["next"] is None
     assert results[-1]["state"]["stats"]["learned"] == 2
     assert results[-1]["state"]["stats"]["due"] == 0  # scheduled for next day, not today
@@ -74,24 +77,25 @@ def test_learning_session_is_server_driven_and_resumable(web):
     assert code == 409 and "没有进行中" in err["error"]
 
 
-def test_learning_wrong_answer_resets_level_and_requeues(web):
+def test_learning_wrong_answer_stays_in_first_layer(web):
     c, store = web
     start = _start(c, "learn", count=1)
     wid = start["current"]["id"]
-    # wrong selection
+    # Official iDontKnow returns to listLevel1 (not level0): the word is
+    # appended to the first-layer queue and tried again later.
     code, ans = _answer(c, "learn", wid, selected_id="not-this-word")
     assert code == 200 and ans["correct"] is False
-    assert ans["level"] == 0 and ans["rating"] == "unknown" and ans["next"]["id"] == wid
+    assert ans["level"] == 1 and ans["rating"] == "unknown" and ans["next"]["id"] == wid
     p = store.get_progress(wid)
-    assert p["state"] == 2 and p["c_fail"] == 1 and p["level"] == 0
+    assert p["state"] == 2 and p["c_fail"] == 1 and p["level"] == 1
     # reveal also counts as not knowing and does not finish the group
     code, ans = _answer(c, "learn", wid, selected_id=None, revealed=True)
     assert code == 200 and ans["correct"] is False and ans["finished"] is False
-    # four corrects finish a one-word group
-    for i in range(4):
+    # Three correct exposures (level1 -> level2 -> level3 -> finish).
+    for i in range(3):
         code, ans = _answer(c, "learn", wid, selected_id=wid)
         assert ans["correct"] is True
-        assert ans["finished"] is (i == 3)
+        assert ans["finished"] is (i == 2)
     assert ans["done_count"] == 1
 
 
@@ -266,20 +270,20 @@ def test_official_auxiliary_learning_payload(web):
     assert any(w["word"] == "behavior" and "behaviour" in w["spell_variants"] for w in sr["results"])
 
 
-def test_learning_wrong_at_higher_level_resets_to_zero(web):
+def test_learning_wrong_at_higher_level_returns_to_level1(web):
     c, store = web
     start = _start(c, "learn", count=1)
     wid = start["current"]["id"]
-    # Two correct recalls: level 0 -> 1 -> 2 (requeued after each).
-    for expected in (1, 2):
+    # Two correct recalls: level 1 -> 2 -> 3.
+    for expected in (2, 3):
         code, ans = _answer(c, "learn", wid, selected_id=wid)
         assert code == 200 and ans["level"] == expected and ans["next"]["id"] == wid
-    # A wrong answer at level 2 resets the level to 0; word stays in queue.
+    # Official iDontKnow at level3 demotes the word to listLevel1.
     code, ans = _answer(c, "learn", wid, selected_id="wrong-choice")
-    assert code == 200 and ans["level"] == 0 and ans["finished"] is False
+    assert code == 200 and ans["level"] == 1 and ans["finished"] is False
     assert ans["next"]["id"] == wid
-    # It again requires four correct recalls to finish.
-    for i in range(4):
+    # Three correct exposures finish it again.
+    for i in range(3):
         code, ans = _answer(c, "learn", wid, selected_id=wid)
-        assert code == 200 and ans["finished"] is (i == 3)
+        assert code == 200 and ans["finished"] is (i == 2)
     assert ans["done_count"] == 1

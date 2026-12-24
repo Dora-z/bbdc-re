@@ -132,14 +132,30 @@ firstA(d): d<65 ->5, 65<=d<75 ->6, 75<=d<85 ->7, 85<=d<95 ->8, d>=95 ->9
 - `speedUpReviewDuration(d)` 已对 0–300 的每个整数（外加 350/400/450/500/1000）逐点采样，值域 7–54：`0..63→7, 64..66→8, 67..68→9, 69→10, 70..71→11, ... , 98→51, 99..450→54, 451+→7`；完整分段表保存在 `store.py` 的 `OFFICIAL_SPEEDUP_RANGES` 中。在“已有历史结果但 `BBWordProcess.process == 0`”的合成后续复习中，A 的结果等于 `max(EF 公式, speedUp(difficulty))`（abandon 34、a 54）。一旦 `process > 0`（真实学习/复习后的正常状态），A 完全按 §2.3 的 EF 公式，`speedUp` 不再介入。网页端已同时实现正常路径与 `process==0` 分支（`complete_review` 传入旧 `process`），不会影响正常 `process>0` 的间隔。
 - 早期“分钟级 5/9 与 7/54”的表述已纠正为**天数**；真实日期推进（`review_date` 加 8/9 天）验证了单位。
 
-## 3. 新词 Leitner 参数
+## 3. 新词 Leitner 参数与队列
 
-来自 `LearnUtils` / `LearnStrategy` 的反射探测（沿用此前记录，本轮未改动）：
+来自 `LearnUtils` / `LearnStrategy` 的反射探测：
 
-- `level1_size=3`、`level2_size=3`、`level3_size=4`、`maxLevel=3`；
+- `level1_size=3`、`level2_size=3`、`level3_size=4`、`level4_size=INT_MAX`、`maxLevel=3`；
 - 新词组：`10/15/20/40/100`，默认 20；复习组：`5/10/15/20`，默认 10；
-- 默认 `review_date_strategy=0`（全部新词次日复习），1 为仅错词次日；
-- 网页客户端的排序/重插按此参数实现。官方 `LeitnerCardInMemoryImp` 仍非每个边界逐条验证。
+- 默认 `review_date_strategy=0`（全部新词次日复习），1 为仅错词次日。
+
+`level1_size..level3_size` 是 **队列阈值/分层容量**，不是固定重插间隔。设备内 `LeitnerCardInMemoryImp` 合成探针（`work/evidence/leitner_probe*.txt`）确认：
+
+- 新词初始 `level=1`、`state=2`，放在当前卡片；新词组从未学习的 `listLevel0` 取词。官方 `nextWord()` 会先按 `level1_size` 将词提升到 `listLevel1`（当前词 + 队列中 level1 词合计保持 3）。
+- `iReallyKnow()`：第 1 层→第 2 层→第 3 层→完成（`listFinishLearned`）；一个词只经历 **3 次正确暴露**，不是旧实现的 4 次。
+- `iDontKnow()`：**任何一层都回到第 1 层**并追加到 `listLevel1` 末尾；第 2/3 层答错不会回第 0 层，也不会只退一级。第 1 层反复答错时，当前第 1 层批次（3 词）循环，不会提前提升新的 level0 词。
+- `nextWord()` 的选择优先级（`official_learn_next` 已实现）：
+  1. `listLevel3.size() > level3_size(4)` → 从 level3 取；
+  2. `listLevel2.size() > level2_size(3)` → 从 level2 取；
+  3. `listLevel1` 非空 → 从 level1 取；
+  4. 否则从 `listLevel0` 提升并取第 1 层；
+  5. 下层为空时再回退 level2、level3。
+  选择后按“当前 level1 词 + listLevel1 总数”补足到 `level1_size=3`，从 `listLevel0` 提升新词。
+- 官方 20 词全部答对的 35 张卡序列（`work/evidence/leitner_probe_twenty.txt`）为：
+  `A1 A2 A3 A4 A1 A5 A2 A6 A3 A7 A4 A8 A5 A1 A9 A6 A2 A10 A7 A3 A11 A8 A4 A12 A9 A5 A13 A10 A6 A14 A11 A7 A15 A12 A8`
+  `tests/test_store.py::test_official_learn_bucket_engine_matches_probed_sequences` 与实现逐项一致；6 词全错序列 `A1 A2 A3 A1 A2 A3 A1 A2`、第 2/3 层答错回 level1 也一致。
+- `iMayKnow()` 不是新一轮新词学习的正常 UI 路径；探针显示它会从当前活动列表移除该词（不回队列），网页端 learn API 的 `dim` 仅作兼容处理。
 
 ## 4. 官方词条内容（SQLCipher + ZPK）
 

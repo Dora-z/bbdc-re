@@ -92,7 +92,7 @@
     - `tooEasy()` 实测把词从 `listReview` 移到 `listTooEasy/listAlreadyReviewd`，`state=9`，不改写 `duration/eFactor/review_date`；网页端“熟”按钮随之调整。
   - `firstALevelReviewDuration(double)` 与 `speedUpReviewDuration(double)` 的角色已厘清：前者就是首次 A 的**天数**分段函数（阈值 65/75/85/95，输出 5–9），首次 B 再减 1；早期把它标成“分钟级”是误读。后者在合成探针的 `process==0` 且已有历史的后续 A 分支出现（7–54 天，abandon/ a 等与 speedUp 输出一致），正常 `process>0` 路径按 EF 公式；网页端已同时实现正常路径与 `process==0` 分支（0–300 整数全表，见 `store.py` 的 `OFFICIAL_SPEEDUP_RANGES`）。
 
-VMP 的内部边界仍不能全量静态还原；本轮把能够动态验证的 SuperMemory 复习状态机、含词难度与复习次数的间隔公式、选项评级映射与 `tooEasy()` 落地，并纠正了 `firstALevelReviewDuration` / `speedUpReviewDuration` 的单位与调用条件。新词 `LeitnerCardInMemoryImp` 的边界分支仍属于“参数已验证、全路径未穷尽”的范围。
+VMP 的内部边界仍不能全量静态还原；本轮把能够动态验证的 SuperMemory 复习状态机、含词难度与复习次数的间隔公式、选项评级映射与 `tooEasy()` 落地，并纠正了 `firstALevelReviewDuration` / `speedUpReviewDuration` 的单位与调用条件。新词 `LeitnerCardInMemoryImp` 的层队列已在合成探针中验证：20 词全对 35 张卡序列、6 词全错、第 2/3 层答错回第 1 层；详见 [OFFICIAL_LEARNING_ENGINE.md](OFFICIAL_LEARNING_ENGINE.md) §3。
 
 ## 7. 尚未验证的部分
 
@@ -102,7 +102,7 @@ VMP 的内部边界仍不能全量静态还原；本轮把能够动态验证的 
 - 手机号验证码登录已用真实有效验证码完成一次网页端登录并签发 user token/secret；换绑手机号、密码登录、微信 / QQ 登录尚未实测。
 - 官方 HZBCET4 全量 6,135 词的 SQLCipher 词条、词根、近义词、词族、ZPK 例句/词组/拼写变体与 difficulty 已取得并接入；官方单词语音/例句音频通过 CDN 按需代理并缓存；其他官方词书已支持按需下载、解密和导入；ZPK 主机端解码器也已落地，其他词书的新词在首次导入时按需拉取并解码官方 ZPK（见 [OFFICIAL_LEARNING_ENGINE.md](OFFICIAL_LEARNING_ENGINE.md) 第 4 节）。
 - 词书 ZIP 下载路径已确认：`https://static.beingfine.cn/dicts/v3/{code}/{version}/{url basename}.zip`；ZIP 内 `.db` 用 SQLCipher 解密：`PRAGMA key='arsenal iscool'; PRAGMA cipher_compatibility = 2;`。运行期 hook 捕获 `PRAGMA cipher_default_compatibility = 2`，兼容模式是此前默认 SQLCipher 4 打不开的原因。HZBCET4/CET4GP/GKSG2027 均已解出并导入，HZBCET4 41 章、GKSG2027 51 章、CET4GP 无 chapter 表。
-- VMP 内部边界：`firstALevelReviewDuration`（首次 A 天数）已落地；`speedUpReviewDuration` 仅在 `process==0` 的旧式后续 A 分支出现，网页端已接入该分支（正常 `process>0` 路径仍按 EF 公式）；`LeitnerCardInMemoryImp` 的全部错误回退/重插边界未穷尽。SuperMemory 完成路径的组内状态机、A–E 评级、位置 10/15、含 difficulty/复习次数的间隔公式与 `tooEasy()` 已按本轮 oracle 证据实现。
+- VMP 内部边界：`firstALevelReviewDuration`（首次 A 天数）已落地；`speedUpReviewDuration` 仅在 `process==0` 的旧式后续 A 分支出现，网页端已接入该分支（正常 `process>0` 路径仍按 EF 公式）；`LeitnerCardInMemoryImp` 的队列推进/回退已对齐。SuperMemory 完成路径的组内状态机、A–E 评级、位置 10/15、含 difficulty/复习次数的间隔公式与 `tooEasy()` 已按本轮 oracle 证据实现。
 - 其余 VMP 方法的请求参数级文档：接口目录中仍用 `enumerated` 标注，避免把猜测当成已验证事实。
 
 ## 8. 交付物索引

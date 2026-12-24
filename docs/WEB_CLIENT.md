@@ -33,7 +33,7 @@ BBDC Re 是 `bbdc-re` 仓库里的网页版第三方客户端。后端是本地 
 - 新词为四选一，选项按官方样式分开显示词性（`n.` / `vt.`）与中文释义
 - 官方 `LearnStrategy` 参数：`level1_size=3`、`level2_size=3`、`level3_size=4`、`maxLevel=3`
   - 答对：层级 `0 → 1 → 2 → 3`，按对应间隔（3 / 3 / 4）插入后续队列；第 3 层再次答对完成该词
-  - 答错或看答案：层级回到 0，按间隔 3 重新进入当前组队列
+  - 答错或看答案：回到第 1 层并追加到 listLevel1 末尾（不是回到第 0 层）；第 2/3 层答错也回第 1 层
   - “熟”：按官方 `SuperMemoryInMemoryImp.tooEasy()` 实测，移出当前组且状态置 `9 (FINISH)`，不再虚构长间隔
 - 复习使用官方三种自评等级与官方组内状态机（`testMode/r1/r2/cFail/reFail/reSuccess`）：
   - 自评 `认识` → `iReallyKnow()`（raw=3）；`模糊` → `iMayKnow()`（raw=2）；`不认识` → `iDontKnow()`（raw=1）
