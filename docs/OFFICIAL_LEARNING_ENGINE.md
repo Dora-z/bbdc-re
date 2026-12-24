@@ -159,7 +159,7 @@ firstA(d): d<65 ->5, 65<=d<75 ->6, 75<=d<85 ->7, 85<=d<95 ->8, d>=95 ->9
 
 - 6,135 条官方词典/拆词索引；3,405 个词有官方近义词组；6,135 个词有官方 `LearnUtils.getWordDifficulty` 值（`data/official_difficulties.json`，用于复习间隔）；
 - 185 个词有词族；139 个词有词根卡；51 个词有易混词；14 个词有词形变化；
-- 5,823 个词有官方 ZPK 词组/短语（19,881 条）；6,135 个词均有官方 ZPK 例句。
+- 5,823 个词有官方 ZPK 词组/短语（19,881 条）；6,135 个词均有官方 ZPK 例句，合计 104,591 条（含影视剧、考试、播客等来源），前端与详情接口保留完整列表并支持切换。
 
 ### 4.2 `division` 编码
 
@@ -202,6 +202,6 @@ firstA(d): d<65 ->5, 65<=d<75 ->6, 75<=d<85 ->7, 85<=d<95 ->8, d>=95 ->9
 
 - 引擎 oracle 原始输出：`work/evidence/engine_probe1..4.txt`、`work/evidence/engine_bfs1.txt`，以及本轮 `oracle_diffall.txt`、`oracle_later3.txt`、`oracle_cformula.txt`、`oracle_formulas.txt`、`oracle_finalrules.txt`、`oracle_dthreshold*.txt`（工作区工作文件，非网页运行所需）
 - 官方内容导出：`work/evidence/aux/*.tsv`、`work/evidence/aux/zpk_export.jsonl`、`work/evidence/aux/zpk_names.json`
-- 自动化：`python3 -m pytest -q` → 40 passed, 4 skipped（skip 为需 `BBDC_LIVE=1` 的线上 API 测试）；`BBDC_LIVE=1 python3 -m pytest -q` → 44 passed
+- 自动化：`python3 -m pytest -q` → 41 passed, 4 skipped（skip 为需 `BBDC_LIVE=1` 的线上 API 测试）；`BBDC_LIVE=1 python3 -m pytest -q` → 45 passed
 - 状态机差分：`tests/test_store.py::test_official_review_state_machine_matches_all_bfs_edges` 对 `work/evidence/engine_bfs1.txt` 的 59,970 条官方 BFS 边逐条比较，当前 0 条不一致（20,000 状态 / 39,955 完成边）；39,955 条完成边的 `duration` 与 `eFactor` 也全部按首次复习公式逐条核对一致。
 - Playwright 脚本：`work/pw/web_official_review.js`、`work/pw/web_assist_flow.js`（工作区脚本）

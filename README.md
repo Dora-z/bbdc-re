@@ -40,9 +40,9 @@ command -v sqlcipher >/dev/null || brew install sqlcipher
   - 官方状态字段落库：`state`、`level`、`review_level`、`process`、`review_date`、`duration`、`efactor`、`r1/r2`、`re_success/re_fail`、`c_fail`、`learned_time`
   - 官方复习日期策略默认 `0`（所有新词次日复习），可切换 `1`（仅错词次日复习）；“熟”按钮按官方 `tooEasy()` 将词移出复习队列（state=9），不再虚构 30 天间隔
   - 四选一选项按官方形式分开显示词性与中文释义
-- **辅助学习**：独立「辅助学习」页 + 学习详情折叠区，共 7 种模式：拼写、听音选义、拆词、词根词缀、近义词、词组搭配、词形变化/易混词。全量数据来自官方 5.11.8：6,135 条 `t_dict_simple` 官方释义与拆词索引；3,405 词官方近义词组；5,637 词词根/词族卡；6,135 词官方 ZPK 例句（每词至少 1 条）；5,823 词 ZPK 词组/固定短语（19,881 条）；295 词拼写变体；6,135 词易混候选；1,429 词易混解析；415 词词形变化
+- **辅助学习**：独立「辅助学习」页 + 学习详情折叠区，共 7 种模式：拼写、听音选义、拆词、词根词缀、近义词、词组搭配、词形变化/易混词。全量数据来自官方 5.11.8：6,135 条 `t_dict_simple` 官方释义与拆词索引；3,405 词官方近义词组；5,637 词词根/词族卡；6,135 词官方 ZPK 例句（共 104,591 条，每词至少 1 条，支持影视原声切换）；5,823 词 ZPK 词组/固定短语（19,881 条）；295 词拼写变体；6,135 词易混候选；1,429 词易混解析；415 词词形变化
 - **词典与收藏**：HZBCET4 官方 6,135 个唯一词，英文 / 中文释义搜索，单词详情弹层，收藏夹；学习详情中可展开官方拆词 / 词根 / 近义 / 搭配 / 词形辅助卡片
-- **官方音频**：单词美音/英音直接使用官方 CDN 音轨（`/speeches/US|UK/...-speech/<word>.mp3`），例句使用 ZPK 官方原声（`/sentence/audio/<fid>.mp3`，6,114 词有例句音频路径），由后端 `/api/audio/word/<id>` 与 `/api/audio/sentence/<id>` 代理并缓存到本机 `data/audio_cache`。播放支持 Range 请求，设置页可选择美音/英音；CDN 或网络异常时回退浏览器 SpeechSynthesis。验证样本：abandon UK 单词语音 8,876 字节、abandon 例句音频 28KB，均为 MPEG/ID3 文件
+- **官方音频**：单词美音/英音直接使用官方 CDN 音轨（`/speeches/US|UK/...-speech/<word>.mp3`），例句使用 ZPK 官方原声（`/sentence/audio|sentence/custom/<fid>.mp3|.m4a`，6,135 个词共 104,591 条例句全部可播放/切换），由后端 `/api/audio/word/<id>` 与 `/api/audio/sentence/<id>?index=N` 代理并缓存到本机 `data/audio_cache`；学习详情/词典详情可切换「换一句」，切换时自动播放该条影视原声。播放支持 Range 请求，设置页可选择美音/英音；CDN 或网络异常时回退浏览器 SpeechSynthesis。验证样本：abandon UK 单词语音 8,876 字节、abandon 例句音频 28KB，均为 MPEG/ID3 文件
 - **官方词书与章节**：HZBCET4 已内置完整 6,135 词、41 个官方章节（Part 1 抓核心 40 个 Lesson + Part 2 词以序记·刷基础；6,141 个词位、6 个重复词位）。官方目录的超过 1,000 本词书现在全部可以切换：首次选择会从 `static.beingfine.cn/dicts/v3/<code>/<version>/<basename>.zip` 下载官方 ZIP，使用本机 `sqlcipher` 以官方兼容模式解密出 SQLCipher 2 数据库，解析完整词表/章节并缓存到 `data/books_cache`。已验证切换 CET4GP（1,455 词、无章节）、GKSG2027（4,206 词、51 章）与切回 HZBCET4；章节学习、搜索、音频和进度同步均按当前词书工作
 - **多词书全局数据**：已打包 111,569 词的全量官方词典 `simple.db`（`data/global`）、近义/词根/词族/词形/易混辅助表和全部 111,569 词的官方 `LearnUtils.getWordDifficulty`（`data/global/difficulties.json`）；新词书里的词条用这些全局数据补全；和 HZBCET4 重叠的 `word_id` 复用其 ZPK 例句/搭配/拼写变体。未重叠的新词在首次导入时由主机端 ZPK 解码器 (`bbdc/zpk.py`) 按需下载官方 `.zpk` 并解出例句/搭配/拼写变体/易混词/音标（官方 AES-256-CBC + MD5 词头密钥）；缓存到 `data/zpk_cache`。切换词书时按全局 `word_id` 迁移本机学习进度，避免同一单词在两本书中重复记录
 - **学习数据**：今日目标环、连续学习天数、最近 7 天练习柱状图、每日目标 / 学习组 / 复习组 / 复习日期策略 / 自动发音设置
@@ -105,8 +105,8 @@ sign    = md5( base64( AES-256-CBC-PKCS7(content, key=secret, iv=IscoolInitVecto
 
 ```bash
 cd bbdc-re
-python3 -m pytest -q                # 40 passed, 4 skipped（4 项为需 BBDC_LIVE=1 的线上测试）
-BBDC_LIVE=1 python3 -m pytest -q    # 44 passed（含访客线上接口测试）
+python3 -m pytest -q                # 41 passed, 4 skipped（4 项为需 BBDC_LIVE=1 的线上测试）
+BBDC_LIVE=1 python3 -m pytest -q    # 45 passed（含访客线上接口测试）
 ```
 
 - 协议测试使用 native oracle 向量（[tests/fixtures/sign_vector.json](tests/fixtures/sign_vector.json)）和线上抓包响应密文（[tests/fixtures/v3_encrypted.json](tests/fixtures/v3_encrypted.json)）

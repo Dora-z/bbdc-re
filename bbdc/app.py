@@ -23,7 +23,7 @@ from .store import (
 )
 from .sync import sync_progress
 from .bookpack import BookImportError, build_and_cache_book, load_cached_book
-from .audio import AudioError, get_sentence_audio, get_word_audio, normalize_accent
+from .audio import AudioError, get_sentence_audio, get_word_audio, normalize_accent, sentence_audio_mimetype
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB_DIR = ROOT / "web"
@@ -641,15 +641,20 @@ def create_app() -> Flask:
         word = pack.get(word_id)
         if not word:
             return jsonify({"error": "词条未找到"}), 404
-        if not word.get("example_audio"):
-            return jsonify({"error": "该词条没有官方例句音频", "fallback": "speechSynthesis"}), 404
         try:
-            path, _url = get_sentence_audio(word)
+            index = int(request.args.get("index", "0"))
+        except (TypeError, ValueError):
+            return jsonify({"error": "例句序号无效"}), 400
+        try:
+            path, url = get_sentence_audio(word, index=index)
         except AudioError as exc:
-            return jsonify({"error": str(exc), "fallback": "speechSynthesis"}), 502
-        resp = send_file(path, mimetype="audio/mpeg", conditional=True, max_age=86400)
+            message = str(exc)
+            status = 404 if "没有" in message else 502
+            return jsonify({"error": message, "fallback": "speechSynthesis"}), status
+        resp = send_file(path, mimetype=sentence_audio_mimetype(url), conditional=True, max_age=86400)
         resp.headers["Cache-Control"] = "public, max-age=86400"
         resp.headers["X-Audio-Source"] = "official-cdn"
+        resp.headers["X-Audio-Example-Index"] = str(index)
         return resp
 
     @app.get("/api/word/<word_id>")

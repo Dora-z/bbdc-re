@@ -136,7 +136,7 @@ web/
 
 ## 7. 验证记录
 
-- `python3 -m pytest -q` → `40 passed, 4 skipped`（4 项为需 `BBDC_LIVE=1` 的线上测试）；`BBDC_LIVE=1 python3 -m pytest -q` → `44 passed`
+- `python3 -m pytest -q` → `41 passed, 4 skipped`（4 项为需 `BBDC_LIVE=1` 的线上测试）；`BBDC_LIVE=1 python3 -m pytest -q` → `45 passed`
 - Playwright 实测：
   - 官方复习流程（`work/pw/web_official_review.js`）：2 词新词组完整走完并进入提前复习；首词 `模糊` 后重插、次词 `认识` 记官方评级 A / 8 天（ability difficulty 93.27）；模式 1 错选后重插，再答对推进模式 2；模式 2 答对完成并记 C / 3 天；完成页 `2 / 2`，`pageerror` / console error 均为 0
   - 辅助学习（`work/pw/web_assist_flow.js`）：拼写错/对/提示、听音正确选择、拆词 `a·ban·don`、词族、近义词 `desert`、6 条官方搭配（含 `abandon a match / 中止比赛` 与固定短语 `abandon yourself to sth`）、易混词、下一词切换、词典详情辅助折叠区；全部通过，无页面错误
@@ -168,8 +168,9 @@ web/
 
 ### 官方音频
 
-- 单词语音：`GET /api/audio/word/<word_id>?accent=US|UK`，转发官方 `https://audio.beingfine.cn/speeches/{US,UK}/{US,UK}-speech/<word>.mp3`。
-- 例句语音：`GET /api/audio/sentence/<word_id>`，使用词条 ZPK 首个例句的 `example_audio`（`/sentence/audio/<fid>.mp3`）；`data/words.json` 中 6,114 / 6,135 词带此路径。
-- 后端 `bbdc/audio.py` 校验音频内容（ID3/MPEG/RIFF/OggS），以 SHA-256 为文件名原子写入 `data/audio_cache/word|sentence`；Flask `send_file` 支持 Range/206 与 ETag，浏览器可直接播放。
-- 前端 `speakWord`/`speakText` 及详情弹层中的例句播放 button 走上述接口；CDN 返回非 200、网络失败或音频解码失败时自动回退 SpeechSynthesis。设置页「发音口音」保存 `preferences.accent`（默认 US）。
-- 例句详情显示官方来源（`example_source`），例如 abandon 的「权力的游戏」。
+- 单词语音：`GET /api/audio/word/<word_id>?accent=US|UK`，转发官方 `https://audio.beingfine.cn/speeches/<accent>/<accent>-speech/<word>.mp3`，保留大小写/空格。
+- 例句语音：`GET /api/audio/sentence/<word_id>?index=N`。每个词条保留官方 ZPK 的全部例句（`examples[]`，含 `text/zh/audio/source/fid/image`）；6,135 个词合计 104,591 条，其中 611 条为 `.m4a`，也支持 `/sentence/custom/...` 自定义例句音频路径。
+- 例句详情/新词和复习答题详情显示「例句」区块：来源（如「权力的游戏」「疑犯追踪」）、官方原声播放按钮、`‹ 1 / 26 ›` 切换和「换一句」按钮；切换后自动播放该条原声。
+- 后端 `bbdc/audio.py` 校验音频内容（ID3/MPEG/RIFF/OggS/MP4 ftyp），按扩展名缓存并在 `send_file` 中返回 `audio/mpeg` 或 `audio/mp4`；支持 Range/206 与 ETag。
+- 前端 `speakWord`/`speakText`/自动发音和例句播放均优先走上述官方接口；CDN 返回非 200、网络失败或音频解码失败时才回退 SpeechSynthesis，并优先选择对应的英文系统语音。
+- 设置页「发音口音」保存 `preferences.accent`（默认 US）。例句来源显示在 `example-source` 中，例如 abandon 的「权力的游戏」「疑犯追踪」「简·爱」等 26 条。

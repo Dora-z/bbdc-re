@@ -92,6 +92,7 @@ const state = {
             input: '', checked: null, selected: null, hint: false, attempts: 0, correct: 0, speakLang: 'US' }
 };
 let learn = null;
+let examplePosition = { key: "", index: 0 };
 let toastTimer = null;
 let searchTimer = null;
 
@@ -156,8 +157,15 @@ function stopAudio() {
 function speakFallback(text, lang = 'en-US') {
   if (!('speechSynthesis' in window) || !text) { toast('当前浏览器不支持语音朗读'); return; }
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang || 'en-US'; u.rate = 0.9;
-  try { window.speechSynthesis.speak(u); } catch (e) { toast('语音朗读不可用'); }
+  u.lang = lang || 'en-US'; u.rate = 0.95; u.pitch = 1;
+  try {
+    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    const wanted = String(u.lang || '').toLowerCase();
+    const exact = voices.find(v => String(v.lang || '').toLowerCase() === wanted);
+    const prefix = voices.find(v => String(v.lang || '').toLowerCase().startsWith(wanted.slice(0, 2)));
+    if (exact || prefix) u.voice = exact || prefix;
+    window.speechSynthesis.speak(u);
+  } catch (e) { toast('语音朗读不可用'); }
 }
 function speak(text, lang = 'en-US') {
   if (!text) return;
@@ -188,9 +196,9 @@ function speakWordId(id, text, accent = 'US') {
   if (!id) { speak(text, a === 'UK' ? 'en-GB' : 'en-US'); return; }
   playServerAudio('/api/audio/word/' + encodeURIComponent(id) + '?accent=' + a, text, a === 'UK' ? 'en-GB' : 'en-US');
 }
-function speakExampleId(id, text) {
+function speakExampleId(id, text, index = 0) {
   if (!id) { speak(text, 'en-US'); return; }
-  playServerAudio('/api/audio/sentence/' + encodeURIComponent(id), text, 'en-US');
+  playServerAudio('/api/audio/sentence/' + encodeURIComponent(id) + '?index=' + encodeURIComponent(index), text, 'en-US');
 }
 function showLoading(text = '加载中…') {
   appEl.innerHTML = `<div class="empty-state"><span class="loading-line"><span class="spinner" aria-hidden="true"></span>${esc(text)}</span></div>`;
@@ -794,11 +802,77 @@ function optionHtml(w, enabled) {
     </button>`;
   }).join('');
 }
+function exampleList(w) {
+  if (!w) return [];
+  if (Array.isArray(w.examples) && w.examples.length) {
+    return w.examples.filter(e => e && e.text);
+  }
+  if (w.example) {
+    return [{
+      text: w.example, zh: w.example_zh || '', audio: w.example_audio || '',
+      source: w.example_source || '', fid: w.example_fid || '',
+    }];
+  }
+  return [];
+}
+function exampleIndexFor(w, examples) {
+  const key = String(w.id || w.word || '');
+  if (examplePosition.key !== key) examplePosition = { key, index: 0 };
+  if (!examples.length) return 0;
+  examplePosition.index = ((Number(examplePosition.index) || 0) % examples.length + examples.length) % examples.length;
+  return examplePosition.index;
+}
 function exampleBlock(w) {
-  if (!w || !w.example) return '';
-  const play = w.example_audio ? `<button class="example-play" type="button" data-action="speakExample" data-id="${esc(w.id || '')}" data-text="${esc(w.example)}" aria-label="播放官方案例音频" title="播放官方例句">${icon('volume')}</button>` : '';
-  const source = w.example_source ? `<div class="example-source">${esc(w.example_source)}</div>` : '';
-  return `<h3 class="example-title">例句${play}</h3><div class="example"><div class="en">${esc(w.example)}</div>${w.example_zh ? `<div class="zh">${esc(w.example_zh)}</div>` : ''}${source}</div>`;
+  const examples = exampleList(w);
+  if (!examples.length) return '';
+  const idx = exampleIndexFor(w, examples);
+  const cur = examples[idx];
+  const id = esc(w.id || '');
+  const play = cur.audio ? `<button class="example-play" type="button" data-action="speakExample" data-id="${id}" data-index="${idx}" data-text="${esc(cur.text)}" aria-label="播放官方例句音频" title="播放官方例句">${icon('volume')}</button>` : '';
+  const nav = examples.length > 1
+    ? `<div class="example-nav" role="group" aria-label="切换例句"><button type="button" data-action="cycleExample" data-id="${id}" data-dir="-1" aria-label="上一句例句">‹</button><span aria-live="polite">${idx + 1} / ${examples.length}</span><button type="button" data-action="cycleExample" data-id="${id}" data-dir="1" aria-label="下一句例句">›</button></div>`
+    : '';
+  const source = cur.source ? `<div class="example-source">${esc(cur.source)}</div>` : '';
+  const still = cur.image && /^ListenData\//.test(cur.image)
+    ? `<img class="example-still" src="https://static.beingfine.cn/${encodeURI(cur.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`
+    : '';
+  const more = examples.length > 1 ? `<button class="example-next" type="button" data-action="cycleExample" data-id="${id}" data-dir="1">换一句 ${icon('chevron')}</button>` : '';
+  return `<div class="example-wrap" id="exampleBlock"><div class="example-head"><h3 class="example-title">例句${play}</h3>${nav}</div><div class="example">${still}<div class="en">${esc(cur.text)}</div>${cur.zh ? `<div class="zh">${esc(cur.zh)}</div>` : ''}${source}</div><div class="example-foot">${more}</div></div>`;
+}
+function wordForExample(id) {
+  if (learn && learn.current && String(learn.current.id) === String(id)) return learn.current;
+  if (state.detailWord && String(state.detailWord.id) === String(id)) return state.detailWord;
+  return null;
+}
+function cycleExample(id, dir) {
+  const w = wordForExample(id);
+  const examples = exampleList(w);
+  if (!w || examples.length < 2) return;
+  const step = Number(dir) < 0 ? -1 : 1;
+  examplePosition.index = (exampleIndexFor(w, examples) + step + examples.length) % examples.length;
+  if (state.view === 'learn' && learn && learn.current && String(learn.current.id) === String(id)) {
+    render();
+  } else {
+    const box = document.getElementById('exampleBlock');
+    if (box) box.outerHTML = exampleBlock(w);
+  }
+  const cur = examples[examplePosition.index];
+  if (cur && cur.audio) speakExampleId(id, cur.text, examplePosition.index);
+}
+function openWordDetailModal(w) {
+  const trans = (w.translation_lines || []).map(l => {
+    const m = l.match(/^([a-z]+\.)\s*(.*)$/i);
+    return m ? `<div class="definition-row"><span class="pos">${esc(m[1])}</span><span>${esc(m[2])}</span></div>` : `<div class="definition-row"><span>${esc(l)}</span></div>`;
+  }).join('');
+  const defs = (w.definition_lines || []).map(l => `<div class="definition-row"><span>${esc(l)}</span></div>`).join('');
+  openModal(`<div class="modal-head"><div><div class="word-big">${esc(w.word)}</div><div class="phonetic-row"><button class="speak-btn" type="button" data-action="speakText" data-id="${esc(w.id)}" data-text="${esc(w.word)}" aria-label="朗读 ${esc(w.word)}">${icon('volume')}</button><span>${esc(w.phonetic || '')}</span></div></div>${iconCtl('x', '关闭', 'closeModal')}</div>
+      <div class="detail-sheet">
+        <h3 class="detail-label">释义</h3>${trans || `<div class="definition-row"><span>${esc(w.short_meaning || '')}</span></div>`}
+        ${defs ? `<h3 class="detail-label">英文释义</h3>${defs}` : ''}
+        ${exampleBlock(w)}
+        ${assistDetailsBlock(w)}
+        <div class="sheet-actions"><button class="btn btn-ghost" type="button" data-action="favoriteFromModal" data-id="${esc(w.id)}">${w.favorite ? '取消收藏' : '收藏单词'}</button><button class="btn btn-primary" type="button" data-action="closeModal">完成</button></div>
+      </div>`, '单词详情');
 }
 function renderDefinitionBody(w) {
   const trans = (w.translation_lines || []).filter(Boolean);
@@ -934,7 +1008,7 @@ function renderLearn() {
   if (prefsNow.auto_speak && !answered && learn.spokenFor !== w.id) {
     learn.spokenFor = w.id;
     const wordId = w.id;
-    setTimeout(() => { if (learn && currentWord() && currentWord().id === wordId && !learn.answered) speak(w.word); }, 220);
+    setTimeout(() => { if (learn && currentWord() && currentWord().id === wordId && !learn.answered) speakWordId(w.id, w.word, prefs().accent || 'US'); }, 220);
   }
   const heading = document.getElementById('wordHeading');
   if (answered && heading) heading.focus({ preventScroll: true });
@@ -1618,19 +1692,8 @@ async function syncProgress() {
 async function openWordDetail(id) {
   try {
     const w = await api('/api/word/' + encodeURIComponent(id));
-    const trans = (w.translation_lines || []).map(l => {
-      const m = l.match(/^([a-z]+\.)\s*(.*)$/i);
-      return m ? `<div class="definition-row"><span class="pos">${esc(m[1])}</span><span>${esc(m[2])}</span></div>` : `<div class="definition-row"><span>${esc(l)}</span></div>`;
-    }).join('');
-    const defs = (w.definition_lines || []).map(l => `<div class="definition-row"><span>${esc(l)}</span></div>`).join('');
-    openModal(`<div class="modal-head"><div><div class="word-big">${esc(w.word)}</div><div class="phonetic-row"><button class="speak-btn" type="button" data-action="speakText" data-id="${esc(w.id)}" data-text="${esc(w.word)}" aria-label="朗读 ${esc(w.word)}">${icon('volume')}</button><span>${esc(w.phonetic || '')}</span></div></div>${iconCtl('x', '关闭', 'closeModal')}</div>
-      <div class="detail-sheet">
-        <h3 class="detail-label">释义</h3>${trans || `<div class="definition-row"><span>${esc(w.short_meaning || '')}</span></div>`}
-        ${defs ? `<h3 class="detail-label">英文释义</h3>${defs}` : ''}
-        ${exampleBlock(w)}
-        ${assistDetailsBlock(w)}
-        <div class="sheet-actions"><button class="btn btn-ghost" type="button" data-action="favoriteFromModal" data-id="${esc(w.id)}">${w.favorite ? '取消收藏' : '收藏单词'}</button><button class="btn btn-primary" type="button" data-action="closeModal">完成</button></div>
-      </div>`, '单词详情');
+    state.detailWord = w;
+    openWordDetailModal(w);
   } catch (e) { toast(e.message || '加载失败'); }
 }
 async function favoriteFromModal(id) {
@@ -1706,7 +1769,8 @@ document.addEventListener('click', async ev => {
       openWordDetail(target.dataset.id); break;
     }
     case 'speakText': if (target.dataset.id) speakWordId(target.dataset.id, target.dataset.text, prefs().accent || 'US'); else speak(target.dataset.text); break;
-    case 'speakExample': speakExampleId(target.dataset.id, target.dataset.text); break;
+    case 'speakExample': speakExampleId(target.dataset.id, target.dataset.text, Number(target.dataset.index || 0)); break;
+    case 'cycleExample': cycleExample(target.dataset.id, Number(target.dataset.dir || 1)); break;
     case 'favoriteFromModal': favoriteFromModal(target.dataset.id); break;
     case 'dictChip': {
       const q = target.dataset.q || ''; state.dictQuery = q;

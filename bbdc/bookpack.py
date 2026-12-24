@@ -413,7 +413,7 @@ def build_book_pack(book: Dict[str, Any], source_dir: Optional[Path] = None) -> 
     zpk_stats = enrich_entries(zpk_targets)
     # remove chapter keys from base entries that repeated? they are already per-entry
     data = {
-        "schema_version": 2,
+        "schema_version": 3,
         "pack_name": f"{book.get('name') or code} · {code} 官方词书",
         "source": "官方词书 ZIP 下载 + SQLCipher 解密 + 全局 simple/bbdb/wordroot 数据 + 全量官方 difficulty + 官方 ZPK 主机端解码（MD5 词头密钥/AES-CBC）；HZBCET4 重叠词复用官方 ZPK 例句/搭配",
         "book": {
@@ -459,7 +459,7 @@ def load_cached_book(book: Dict[str, Any]) -> Optional[WordPack]:
         return None
     try:
         data = json.loads(cache.read_text(encoding="utf-8"))
-        if int(data.get("schema_version") or 1) < 2:
+        if int(data.get("schema_version") or 1) < 3:
             return None
         return WordPack(data)
     except Exception:

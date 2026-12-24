@@ -174,28 +174,55 @@ def _clean_html(text: str) -> str:
     return re.sub(r"<[^>]+>", "", html.unescape(text or "")).strip()
 
 
-def parse_example(raw: Any) -> Tuple[str, str, str, str, str]:
-    """Return (text, translation, audio path, source, fid) from ZPK example JSON."""
+def parse_examples(raw: Any) -> List[Dict[str, str]]:
+    """Return every official example, preserving ZPK sense/group/sentence order.
+
+    Each item has ``text``, ``zh``, ``audio``, ``source``, ``fid`` and ``image``.
+    The official learning card can cycle through these examples (film/TV
+    dialogue, exam sentences, custom examples, ...); duplicate sentences from
+    repeated senses are removed by fid/text.
+    """
     if not raw:
-        return "", "", "", "", ""
+        return []
     try:
         obj = json.loads(raw) if isinstance(raw, str) else raw
     except Exception:
-        return "", "", "", "", ""
+        return []
+    out: List[Dict[str, str]] = []
+    seen = set()
     for sense in obj.get("data") or []:
         for group in sense.get("g") or []:
             for sentence in group.get("s") or []:
                 e = sentence.get("e") or ""
                 if not e:
                     continue
-                return (
-                    _clean_html(e),
-                    _clean_html(sentence.get("c") or ""),
-                    sentence.get("u") or "",
-                    sentence.get("b") or "",
-                    sentence.get("fid") or "",
-                )
-    return "", "", "", "", ""
+                text = _clean_html(e)
+                if not text:
+                    continue
+                fid = str(sentence.get("fid") or "")
+                audio = str(sentence.get("u") or "")
+                key = (fid, text)
+                if key in seen:
+                    continue
+                seen.add(key)
+                out.append({
+                    "text": text,
+                    "zh": _clean_html(sentence.get("c") or ""),
+                    "audio": audio,
+                    "source": str(sentence.get("b") or ""),
+                    "fid": fid,
+                    "image": str(sentence.get("i") or ""),
+                })
+    return out
+
+
+def parse_example(raw: Any) -> Tuple[str, str, str, str, str]:
+    """Backward-compatible tuple for the first official example."""
+    examples = parse_examples(raw)
+    if not examples:
+        return "", "", "", "", ""
+    first = examples[0]
+    return first["text"], first["zh"], first["audio"], first["source"], first["fid"]
 
 
 def apply_zpk(entry: Dict[str, Any], z: Dict[str, Any]) -> None:
@@ -242,16 +269,18 @@ def apply_zpk(entry: Dict[str, Any], z: Dict[str, Any]) -> None:
             })
     if phrases:
         entry["phrases"] = phrases
-    ex, exz, exu, exb, exfid = parse_example(z.get("example"))
-    if ex:
-        entry["example"] = ex
-        entry["example_zh"] = exz or ""
-        if exu.startswith("/sentence/audio/") and exu.endswith(".mp3"):
-            entry["example_audio"] = exu
-        if exb:
-            entry["example_source"] = exb
-        if exfid:
-            entry["example_fid"] = exfid
+    examples = parse_examples(z.get("example"))
+    if examples:
+        entry["examples"] = examples
+        first = examples[0]
+        entry["example"] = first["text"]
+        entry["example_zh"] = first["zh"]
+        if first["audio"].startswith("/sentence/"):
+            entry["example_audio"] = first["audio"]
+        if first["source"]:
+            entry["example_source"] = first["source"]
+        if first["fid"]:
+            entry["example_fid"] = first["fid"]
 
 
 def enrich_entries(entries: List[Tuple[Dict[str, Any], str]], workers: int = 12) -> Dict[str, int]:

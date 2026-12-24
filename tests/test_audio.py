@@ -1,7 +1,7 @@
 import pytest
 
 import bbdc.app as app_module
-from bbdc.audio import AudioError, cached_audio, normalize_accent, sentence_audio_url, word_audio_url
+from bbdc.audio import AudioError, cached_audio, get_sentence_audio, normalize_accent, sentence_audio_mimetype, sentence_audio_url, word_audio_url
 
 
 def test_official_audio_urls_preserve_case_and_encode_spaces():
@@ -38,7 +38,7 @@ def test_audio_routes_serve_cached_mpeg(web, tmp_path, monkeypatch):
     def fake_word(word, accent="US", timeout=15.0):
         return audio_file, "https://audio.beingfine.cn/x.mp3"
 
-    def fake_sentence(word, timeout=15.0):
+    def fake_sentence(word, index=0, timeout=15.0):
         return audio_file, "https://audio.beingfine.cn/sentence/audio/x.mp3"
 
     monkeypatch.setattr(app_module, "get_word_audio", fake_word)
@@ -49,6 +49,8 @@ def test_audio_routes_serve_cached_mpeg(web, tmp_path, monkeypatch):
     assert r.data.startswith(b"ID3")
     r = c.get("/api/audio/sentence/hzbcet4-12060")
     assert r.status_code == 200 and r.mimetype == "audio/mpeg"
+    r = c.get("/api/audio/sentence/hzbcet4-12060?index=1")
+    assert r.status_code == 200 and r.headers["X-Audio-Example-Index"] == "1"
     assert c.get("/api/audio/word/not-a-word").status_code == 404
 
 
@@ -61,3 +63,22 @@ def test_audio_route_reports_fallback_on_cdn_error(web, monkeypatch):
     assert r.status_code == 502
     js = r.get_json()
     assert js["fallback"] == "speechSynthesis" and "不可用" in js["error"]
+
+
+def test_sentence_audio_selects_requested_example_and_mime(monkeypatch, tmp_path):
+    import bbdc.audio as audio
+    seen = []
+    def fake_cached(url, timeout=15.0):
+        seen.append(url)
+        return tmp_path / "a.bin", url
+    monkeypatch.setattr(audio, "cached_audio", fake_cached)
+    word = {"examples": [
+        {"audio": "/sentence/audio/one.mp3"},
+        {"audio": "/sentence/custom/two.m4a"},
+    ]}
+    path, url = get_sentence_audio(word, index=1)
+    assert url.endswith("/sentence/custom/two.m4a")
+    assert sentence_audio_mimetype(url) == "audio/mp4"
+    assert seen == [url]
+    with pytest.raises(AudioError):
+        get_sentence_audio(word, index=2)

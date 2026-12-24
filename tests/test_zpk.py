@@ -1,7 +1,7 @@
 import hashlib
 import json
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
-from bbdc.zpk import ZPK_IV, decode_zpk_bytes, apply_zpk, parse_example
+from bbdc.zpk import ZPK_IV, decode_zpk_bytes, apply_zpk, parse_example, parse_examples
 
 
 def _varint(n):
@@ -34,7 +34,9 @@ def test_host_zpk_decoder_and_mapping():
         "phrase": [{"t": 2, "p": [{"en": "probe it", "cn": "测试", "exams": []}]}],
         "example": json.dumps({"data": [{"g": [{"s": [{
             "e": "This is a <b>probe</b>.", "c": "这是测试。",
-            "u": "/sentence/audio/1.mp3", "b": "book", "fid": "1"}]}]}]}),
+            "u": "/sentence/audio/1.mp3", "b": "book", "fid": "1"},
+            {"e": "A second <b>probe</b>.", "c": "第二个测试。",
+             "u": "/sentence/custom/2.m4a", "b": "film", "fid": "2"}]}]}]}),
     }
     raw = _make_zpk("probe", doc)
     z = decode_zpk_bytes(raw, "probe")
@@ -46,3 +48,7 @@ def test_host_zpk_decoder_and_mapping():
     assert entry["phrases"][0]["kind"] == "collocation"
     assert entry["confusable_v2"][0]["sp"] == 0
     assert parse_example(z["example"])[0] == "This is a probe."
+    assert len(parse_examples(z["example"])) == 2
+    assert len(entry["examples"]) == 2
+    assert entry["examples"][1]["source"] == "film"
+    assert entry["examples"][1]["audio"].endswith("2.m4a")

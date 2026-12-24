@@ -571,6 +571,7 @@ svg { display: block; }
 .definition-row { display: flex; gap: 8px; font-size: 14px; line-height: 1.65; padding: 4px 0; }
 .definition-row .pos { color: var(--primary-strong); font-weight: 700; min-width: 28px; }
 .example { background: var(--surface-2); border-radius: 14px; padding: 12px 13px; margin-top: 10px; font-size: 14px; line-height: 1.65; }
+.example-still { display: block; width: 100%; max-height: 170px; object-fit: cover; border-radius: 10px; margin-bottom: 9px; background: var(--surface); }
 .example .en { color: var(--text); }
 .example .zh { color: var(--muted); margin-top: 4px; font-size: 13px; }
 .learn-footer { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
@@ -774,8 +775,18 @@ svg { display: block; }
 }
 
 /* Official audio controls */
+.example-wrap { margin-top: 4px; }
+.example-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .example-title { display: flex; align-items: center; gap: 8px; }
+.example-nav { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.example-nav button { width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--text); font-size: 17px; line-height: 1; display: inline-grid; place-items: center; cursor: pointer; }
+.example-nav button:hover { border-color: var(--primary); color: var(--primary-strong); background: var(--primary-soft); }
 .example-play { width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--primary-soft); color: var(--primary-strong); display: inline-grid; place-items: center; cursor: pointer; }
 .example-play svg { width: 15px; height: 15px; }
 .example-play:hover { background: var(--primary); color: #fff; }
-.example-source { color: var(--faint); font-size: 12px; margin-top: 4px; }
+.example-source { color: var(--faint); font-size: 12px; margin-top: 6px; }
+.example-source::before { content: "原声 · "; color: var(--primary-strong); }
+.example-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
+.example-next { border: 0; background: transparent; color: var(--muted); font-size: 12px; padding: 5px 2px 0; display: inline-flex; align-items: center; gap: 2px; cursor: pointer; }
+.example-next:hover { color: var(--primary-strong); }
+.example-next svg { width: 13px; height: 13px; }

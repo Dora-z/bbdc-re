@@ -26,7 +26,7 @@ from .store import DATA_DIR
 AUDIO_BASE = "https://audio.beingfine.cn"
 CACHE_DIR = DATA_DIR / "audio_cache"
 MAX_AUDIO_BYTES = 8 * 1024 * 1024
-SENTENCE_PATH_RE = re.compile(r"^/sentence/audio/[A-Za-z0-9_-]+\.mp3$")
+SENTENCE_PATH_RE = re.compile(r"^/sentence/(?:audio|custom)/[A-Za-z0-9_-]+\.(?:mp3|m4a)$", re.IGNORECASE)
 
 _download_lock = threading.Lock()
 
@@ -63,13 +63,20 @@ def sentence_audio_url(path: str) -> str:
 def _cache_path(url: str) -> Path:
     digest = hashlib.sha256(url.encode("utf-8")).hexdigest()
     sub = "sentence" if "/sentence/" in url else "word"
-    return CACHE_DIR / sub / (digest + ".mp3")
+    suffix = ".m4a" if urllib.parse.urlsplit(url).path.lower().endswith(".m4a") else ".mp3"
+    return CACHE_DIR / sub / (digest + suffix)
+
+
+def sentence_audio_mimetype(url: str) -> str:
+    return "audio/mp4" if urllib.parse.urlsplit(str(url or "")).path.lower().endswith(".m4a") else "audio/mpeg"
 
 
 def _looks_like_audio(data: bytes) -> bool:
     if len(data) < 128:
         return False
     if data.startswith(b"ID3") or data.startswith(b"RIFF") or data.startswith(b"OggS"):
+        return True
+    if len(data) >= 12 and data[4:8] == b"ftyp":
         return True
     # MPEG audio frame sync (MP3 without an ID3 tag)
     return data[0] == 0xFF and (data[1] & 0xE0) == 0xE0
@@ -128,8 +135,20 @@ def get_word_audio(word: Dict[str, Any], accent: str = "US", timeout: float = 15
     return cached_audio(url, timeout=timeout), url
 
 
-def get_sentence_audio(word: Dict[str, Any], timeout: float = 15.0) -> Tuple[Path, str]:
-    path = word.get("example_audio") or ""
+def get_sentence_audio(word: Dict[str, Any], index: int = 0, timeout: float = 15.0) -> Tuple[Path, str]:
+    examples = word.get("examples") or []
+    if examples:
+        try:
+            idx = int(index)
+        except (TypeError, ValueError):
+            raise AudioError("例句序号无效")
+        if idx < 0 or idx >= len(examples):
+            raise AudioError("该词条没有这个例句")
+        path = examples[idx].get("audio") or ""
+    else:
+        path = word.get("example_audio") or ""
+    if not path:
+        raise AudioError("该词条没有官方例句音频")
     url = sentence_audio_url(path)
     return cached_audio(url, timeout=timeout), url
 

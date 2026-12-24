@@ -354,7 +354,7 @@ python3 ../work/scripts/decrypt_capture.py  # 可选：对旧抓包做离线解�
   `https://audio.beingfine.cn/speeches/US/US-speech/<word>.mp3`（英音把 US 换为 UK）。文件名保留原始大小写，空格 URL 编码为 `%20`；`abandon`、`Sunday`、`ice cream` 等已实测 200/audio/mpeg。
 - ZPK 例句对象含 `u` 字段，如 `/sentence/audio/6395260592326689.mp3`，拼接 `https://audio.beingfine.cn` 可直接下载；例如 abandon 的例句音频为 28KB MP3。
 - `CDNManager.getBaseAudioUrl()` 返回 `http://audio.beingfine.cn`，`getBaseStaticUrl()` 返回 `http://static.beingfine.cn`；实际播放可用 HTTPS。
-- 本客户端的 `/api/audio/word/<id>` 与 `/api/audio/sentence/<id>` 为本地代理，缓存到 `data/audio_cache`；官方音频不需要账号 token，但需带普通 User-Agent（缺少 UA 的静态/音频请求可能返回 403）。
+- 本客户端的 `/api/audio/word/<id>` 与 `/api/audio/sentence/<id>?index=N` 为本地代理，缓存到 `data/audio_cache`；例句序号来自 ZPK 的完整 `examples[]` 列表，支持 `.mp3`/`.m4a` 与 `/sentence/custom/` 路径。官方音频不需要账号 token，但需带普通 User-Agent（缺少 UA 的静态/音频请求可能返回 403）。
 
 
 ### 词书 ZIP 与 SQLCipher 解密（已实测）
@@ -384,6 +384,6 @@ python3 ../work/scripts/decrypt_capture.py  # 可选：对旧抓包做离线解�
 - 内层 protobuf：
   - field 1 = UTF-8 JSON，键包括 `meta,word,us_pron,uk_pron,spell,confuse,confuse_exps,confuse_v2,interpret,interpret_v2,phrase,example,exam_sentences`。
   - field 2 = 内嵌音频（ID3/MP3 字节，可忽略）。
-- `example` 字段本身是 JSON 字符串，结构 `data[].g[].s[]`，其中 `e/c/u/b/fid` 分别对应例句/译文/例句音频路径/来源/fid。
+- `example` 字段本身是 JSON 字符串，结构 `data[].g[].s[]`，其中 `e/c/u/b/fid/i` 分别对应例句/译文/例句音频路径/来源/fid/剧照。一个词的 `data[].g[].s[]` 可能有多条（HZBCET4 合计 104,591 条），客户端按原顺序保留为 `examples[]` 并支持切换；`u` 可能是 `/sentence/audio/...` 或 `/sentence/custom/...`，扩展名可能是 `.mp3` 或 `.m4a`。
 - `phrase` 是数组，元素 `{t,p}`；`t==2` 映射为搭配（collocation），其余为短语（phrase）；`p[].en/cn/exams/oid/pid` 对应客户端 `phrases` 字段。
 - 本客户端 `bbdc/zpk.py` 使用以上参数在主机端解码，不需要 Android/官方 App；已对 HZBCET4 全部 6,135 个 ZPK 与官方 `convert2WordBaseInfo` 导出逐项对照：`example` 全等 6,135/6,135、`phrase` 组结构 6,135/6,135、`spell` 全等 6,135/6,135。
