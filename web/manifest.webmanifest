@@ -1,0 +1,21 @@
+{
+  "name": "BBDC Re · 不背单词网页客户端",
+  "short_name": "BBDC Re",
+  "description": "不背单词第三方网页客户端：词书、四选一学习、复习、词典与官方进度同步。",
+  "lang": "zh-CN",
+  "start_url": "/#/home",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f7f1ea",
+  "theme_color": "#e96225",
+  "icons": [
+    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "继续学习", "url": "/#/home", "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "查词", "url": "/#/search", "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192"}]}
+  ]
+}

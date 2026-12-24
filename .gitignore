@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+data/session.json
+data/progress.sqlite3
+data/catalog.live.json
+config/guest.official.json
+data/audio_cache/
+data/book_sources/
+data/books_cache/
+data/zpk_cache/
+.DS_Store
+.venv/

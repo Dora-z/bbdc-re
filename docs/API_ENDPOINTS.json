@@ -1,0 +1,1022 @@
+{
+  "generated_from": "APK 5.11.8 DEX string-pool extracts + live proxy capture + native oracle",
+  "route_count": 144,
+  "status_legend": {
+    "live-verified": "本机签名/加密实现与线上接口互操作成功",
+    "live-error-verified": "本机对线上实测到达业务错误校验（如短信限频 30002 / 验证码错误 30164）；成功路径尚未取得",
+    "source-read": "Java 方法体可读，参数来自源码",
+    "captured": "官方客户端流量中观察到",
+    "captured-error": "官方客户端流量中观察到；该次请求返回业务错误",
+    "enumerated": "仅从 DEX 字符串池恢复路径，方法/参数未完全确认"
+  },
+  "entries": [
+    {
+      "service": "14-years-old/report",
+      "group": "14-years-old/",
+      "method": "POST",
+      "status": "captured",
+      "notes": "青少年模式上报；参数 under_14years_old。"
+    },
+    {
+      "service": "2/app-configs",
+      "group": "2/",
+      "method": "GET",
+      "status": "live-verified",
+      "notes": "远程配置：菜单、隐私弹窗、功能开关等；响应 AES 加密。"
+    },
+    {
+      "service": "2/app-configs/privacy-policy",
+      "group": "2/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "2/bb/user-stat/favorite-sentences",
+      "group": "2/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "2/bb/user-stat/learn-duration",
+      "group": "2/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "2/bb/user-stat/study",
+      "group": "2/",
+      "method": "POST",
+      "status": "live-verified",
+      "notes": "stat JSON；返回 {}，空数组实测成功。"
+    },
+    {
+      "service": "2/bb/wset/learning",
+      "group": "2/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "2/login/by-account",
+      "group": "2/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "2/login/by-sms",
+      "group": "2/",
+      "method": "POST",
+      "status": "live-error-verified",
+      "notes": "form: phone_number, sms_code, user_id=0（guest token 签名）；错误验证码实测返回 30164；成功响应将轮换会话 token/secret。"
+    },
+    {
+      "service": "2/login/by-sns",
+      "group": "2/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "2/login/by-umeng",
+      "group": "2/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "2/report/bb/preference",
+      "group": "2/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "2/report/launch-card/action",
+      "group": "2/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "2/report/push/action",
+      "group": "2/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "2/report/token",
+      "group": "2/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "2/report/v2-process",
+      "group": "2/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "2/sms/send/by-login",
+      "group": "2/",
+      "method": "POST",
+      "status": "live-error-verified",
+      "notes": "form: phone_number（省略 user_id，带 guest token 与会话 secret 签名）；官方返回 30002 操作频繁，证明本客户端请求形状与签名到达业务校验。"
+    },
+    {
+      "service": "3/bb/wordbooks/for-guest",
+      "group": "3/",
+      "method": "GET",
+      "status": "live-verified",
+      "notes": "词书目录：tabs + books + last_update_time；data_encrypted=0，data_body 为 JSON 字符串。"
+    },
+    {
+      "service": "4/report/launch",
+      "group": "4/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "account/binding/by-sms",
+      "group": "account/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "account/binding/by-sns",
+      "group": "account/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "account/binding/by-umeng",
+      "group": "account/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "account/binding/check/by-phone",
+      "group": "account/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "account/current-phone/by-sms",
+      "group": "account/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "account/logoff",
+      "group": "account/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "account/logoff/permission",
+      "group": "account/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "account/profile/avatar",
+      "group": "account/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "account/profile/base",
+      "group": "account/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "account/rebinding/by-sms",
+      "group": "account/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "account/unbinding/by-sns",
+      "group": "account/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/achievement-page/config",
+      "group": "bb/",
+      "method": "GET",
+      "status": "live-verified",
+      "notes": "学习完成页激励文案时间戳与文案列表。"
+    },
+    {
+      "service": "bb/bbxt/articles",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/bbxt/showcases",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/bbxt/videos",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/classroom/cp/list",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/content/error",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/d-wallpapers/volume-log",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/dashboard",
+      "group": "bb/",
+      "method": "GET",
+      "status": "live-verified",
+      "notes": "首页汇总数据（学习时长、签到、日历）；带签名访客请求已实测成功。"
+    },
+    {
+      "service": "bb/dcj/device/check-feature",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/dcj/device/delete",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/dcj/device/parse-qrcode",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/dcj/device/update",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/dcj/devices",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/dcj/studyplan/add",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/dcj/studyplan/check-resource",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/dcj/studyplan/del",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/dcj/studyplan/plans",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/dcj/studyplan/update",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/dict-panel",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "词典面板配置。"
+    },
+    {
+      "service": "bb/enable-3.5feature-exams",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/matched-wordbooks",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/notify/push-logs",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/notify/schedule",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/notify/text/update",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/notify/v5911log",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/pdf/generate",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/pdf/generate/index",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/pdf/history",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/pdf/history/by-ids",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/pdf/regenerate",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/process/reset-logs",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/rec/by-finish-review",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/recommend-wordbook",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/reward/by-review",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/reward/by-share",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/reward/by-sign-in",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/reward/by-spell",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/reward/by-study",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/share-study/article",
+      "group": "bb/",
+      "method": "GET",
+      "status": "captured",
+      "notes": "分享学习文章内容（学习页进入时会预取）。"
+    },
+    {
+      "service": "bb/studyplan",
+      "group": "bb/",
+      "method": "GET",
+      "status": "live-verified",
+      "notes": "当前学习计划：主词书 id、每日新词数、学习模式等。"
+    },
+    {
+      "service": "bb/studyplan/finish-daily",
+      "group": "bb/",
+      "method": "POST",
+      "status": "enumerated",
+      "notes": "完成当日学习计划。"
+    },
+    {
+      "service": "bb/studyplan/update",
+      "group": "bb/",
+      "method": "POST",
+      "status": "enumerated",
+      "notes": "更新学习计划。"
+    },
+    {
+      "service": "bb/sushua/group",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/sushua/progress",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/sushua/wordbook",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/user-stat/new-words",
+      "group": "bb/",
+      "method": "POST",
+      "status": "live-verified",
+      "notes": "stat（JSON 列表）+ last_sync_time；返回 diff/sync_time/updated_zpks，空列表实测成功。"
+    },
+    {
+      "service": "bb/user-stat/note/report",
+      "group": "bb/",
+      "method": "POST",
+      "status": "live-verified",
+      "notes": "last_sync_time + stat（JSON 列表）；返回 diff/sync_time，空列表实测成功。"
+    },
+    {
+      "service": "bb/user-stat/playback-duration",
+      "group": "bb/",
+      "method": "POST",
+      "status": "live-verified",
+      "notes": "datas 为播放记录 JSON 数组（episode_id、begin_time、end_time、timezone、type、duration）；返回 info 汇总。"
+    },
+    {
+      "service": "bb/user-stat/process",
+      "group": "bb/",
+      "method": "POST",
+      "status": "live-verified",
+      "notes": "stat（BBWordProcess 列表的紧凑 JSON）+ last_sync_time；返回 diff/sync_time，空列表实测成功。"
+    },
+    {
+      "service": "bb/user-stat/process-history2",
+      "group": "bb/",
+      "method": "POST",
+      "status": "live-verified",
+      "notes": "stat JSON；返回 {}，空数组实测成功。"
+    },
+    {
+      "service": "bb/user-stat/process/lt/by-word-ids",
+      "group": "bb/",
+      "method": "GET",
+      "status": "live-verified",
+      "notes": "按 word_ids 拉取学习进度；本客户端以 word_ids=1,2 实测返回 200。"
+    },
+    {
+      "service": "bb/user-stat/review-task",
+      "group": "bb/",
+      "method": "POST",
+      "status": "live-verified",
+      "notes": "stat 为 ReviewTaskInfo 的 JSON 数组（date、today、delay、review_task、time 等）；空数组实测返回 {}。"
+    },
+    {
+      "service": "bb/user-stat/sushua-process",
+      "group": "bb/",
+      "method": "POST",
+      "status": "live-verified",
+      "notes": "stat（JSON 列表）+ last_sync_time；返回 diff/sync_time，空列表实测成功。"
+    },
+    {
+      "service": "bb/user-stat/wordlist",
+      "group": "bb/",
+      "method": "POST",
+      "status": "live-verified",
+      "notes": "stat + last_sync_time；返回 diff.books/diff.words 与 sync_time，空列表实测成功。"
+    },
+    {
+      "service": "bb/user/remove-wordbook",
+      "group": "bb/",
+      "method": "POST",
+      "status": "source-read",
+      "notes": "从用户书库移除词书；book_code + del_from。"
+    },
+    {
+      "service": "bb/user/wordbooks",
+      "group": "bb/",
+      "method": "POST",
+      "status": "live-verified",
+      "notes": "同步用户当前词书；参数 book_code, book_version, newword, 可选 chapter_ids/chapter_nos/opt_time。"
+    },
+    {
+      "service": "bb/vibes",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/walkman/showcases",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/wallpaper/special-top/action",
+      "group": "bb/",
+      "method": "POST",
+      "status": "source-read",
+      "notes": "特殊置顶壁纸行为上报。"
+    },
+    {
+      "service": "bb/wallpapers/by-ids",
+      "group": "bb/",
+      "method": "GET",
+      "status": "source-read",
+      "notes": "按 ids 获取壁纸详情。"
+    },
+    {
+      "service": "bb/wallpapers/update",
+      "group": "bb/",
+      "method": "GET",
+      "status": "source-read",
+      "notes": "壁纸增量更新同步。"
+    },
+    {
+      "service": "bb/word/c-interpret",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "单词 Collins 释义。"
+    },
+    {
+      "service": "bb/word/exam-question",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "单词考题内容。"
+    },
+    {
+      "service": "bb/wordbook",
+      "group": "bb/",
+      "method": "GET",
+      "status": "live-verified",
+      "notes": "按 book_code 获取词书详情；本客户端已线上实测 HZBCET4。"
+    },
+    {
+      "service": "bb/wordbook/learning",
+      "group": "bb/",
+      "method": "POST",
+      "status": "live-verified",
+      "notes": "上报词书学习百分比；form 参数 stat 为 LibBookProcess JSON 数组。"
+    },
+    {
+      "service": "bb/wordbook/search-logs",
+      "group": "bb/",
+      "method": "POST",
+      "status": "live-verified",
+      "notes": "上传词书搜索日志；logs 为 SearchLog 列表（keyword/result/scene）的 JSON，实测返回 {}。"
+    },
+    {
+      "service": "bb/wordbook/upgrades",
+      "group": "bb/",
+      "method": "GET",
+      "status": "live-verified",
+      "notes": "books=code,version;code,version（分号分隔）；返回 upgrades 列表，已实测。"
+    },
+    {
+      "service": "bb/wordbooks/by-update-time",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/wordlist/book/add",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/wordlist/book/del",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/wordlist/book/update",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/wset/episode-num",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/wset/episodes",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/wset/unfavorite-episodes",
+      "group": "bb/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "bb/zpk/by-word-id",
+      "group": "bb/",
+      "method": "GET",
+      "status": "live-verified",
+      "notes": "GET 查询参数 word_id=<simple.db id> 返回 {\"zpk\":\"...\"}；本轮 200 个词全部成功，并由官方 ZpkUtils.convert2WordBaseInfo 导出词组。POST 返回 405。"
+    },
+    {
+      "service": "bb/zpk/upgrades",
+      "group": "bb/",
+      "method": "GET",
+      "status": "live-probed",
+      "notes": "GET 参数 zpks 返回 {\"upgrades\":[]}；完整参数语义待确认。"
+    },
+    {
+      "service": "bb/zpks/by-word-ids",
+      "group": "bb/",
+      "method": "GET",
+      "status": "live-probed",
+      "notes": "GET 参数 word_ids 可被接受但访客返回 {\"zpks\":[]}；其他参数名返回 30001。POST 405。"
+    },
+    {
+      "service": "bb/zpks/by-words",
+      "group": "bb/",
+      "method": "GET",
+      "status": "live-probed",
+      "notes": "GET 参数 words 返回 {\"zpks\":[]}；POST 405。"
+    },
+    {
+      "service": "course/episodes",
+      "group": "course/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "cp/detail",
+      "group": "cp/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "launch-screen/config",
+      "group": "launch-screen/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "launch-screen/images-to-cache",
+      "group": "launch-screen/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "launch-screen/log",
+      "group": "launch-screen/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "login/verification",
+      "group": "login/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "memory/hprof_analysis",
+      "group": "memory/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "memory/hprof_script",
+      "group": "memory/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "news/read",
+      "group": "news/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "news/unread/num",
+      "group": "news/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "operation/share-content",
+      "group": "operation/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "operation/wx-binding",
+      "group": "operation/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "payment/alipay/order",
+      "group": "payment/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "payment/wxpay/order",
+      "group": "payment/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "qt/courses/by-ids",
+      "group": "qt/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "qt/episode/command",
+      "group": "qt/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "qt/episode/correction",
+      "group": "qt/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "qt/episodes/by-ids",
+      "group": "qt/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "read-after-me/chat",
+      "group": "read-after-me/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "rec/by-episode",
+      "group": "rec/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "report/bb/wallpaper/action",
+      "group": "report/",
+      "method": "POST",
+      "status": "source-read",
+      "notes": "壁纸行为埋点。"
+    },
+    {
+      "service": "report/episode/play-progress",
+      "group": "report/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "report/launch-button/action",
+      "group": "report/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "report/launch-card/event",
+      "group": "report/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "report/read-after-me/score",
+      "group": "report/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "report/top-notification/action",
+      "group": "report/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "report/webview/action",
+      "group": "report/",
+      "method": "POST",
+      "status": "source-read",
+      "notes": "WebView 行为埋点。"
+    },
+    {
+      "service": "showcase/courses",
+      "group": "showcase/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "showcase/showcases",
+      "group": "showcase/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "sms/send/by-bind",
+      "group": "sms/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "sms/send/by-current-phone",
+      "group": "sms/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "sms/send/by-rebind",
+      "group": "sms/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "speech/synthesizer",
+      "group": "speech/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "user/bundle",
+      "group": "user/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "user/rebind-enable",
+      "group": "user/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    },
+    {
+      "service": "user/upload/file",
+      "group": "user/",
+      "method": "GET/POST?",
+      "status": "enumerated",
+      "notes": "DEX 字符串池中的服务路径；VMP 方法体未完全还原，方法/参数待确认。"
+    }
+  ]
+}

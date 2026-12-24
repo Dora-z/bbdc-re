@@ -1,0 +1,10 @@
+{
+  "params": {
+    "a": "1",
+    "b": "2",
+    "timestamp": "123"
+  },
+  "secret": "0123456789abcdef0123456789abcdef",
+  "content": "a=1&b=2&timestamp=123",
+  "sign": "fc02683e9a2b7abcf2fd4430d8bb921a"
+}
